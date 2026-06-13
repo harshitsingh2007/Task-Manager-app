@@ -1,39 +1,23 @@
-# 📋 Task Manager API
+# Task Manager API
 
-A simple Node.js + Express.js RESTful API for managing tasks (Create, Read, Update, Delete). Includes optional frontend and authentication features.
+RESTful Task Management API built with Node.js and Express, featuring payload validation, priority & keyword filtering, pagination, summary statistics, and automated tests using Node's native test runner.
 
----
+## Endpoints
 
-## 🚀 Features
+| Method | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Service health check |
+| `GET` | `/api/tasks` | List tasks (`?completed=`, `?priority=`, `?q=`, `?page=&limit=`) |
+| `GET` | `/api/tasks/stats` | Total, completed, pending, and priority counts |
+| `GET` | `/api/tasks/:id` | Fetch a task by numeric ID |
+| `POST` | `/api/tasks` | Create a task (`title`, `description`, optional `priority`) |
+| `PUT` | `/api/tasks/:id` | Update a task partially or fully |
+| `PATCH` | `/api/tasks/:id/toggle` | Toggle completion status |
+| `DELETE` | `/api/tasks/:id` | Delete a task |
 
-- ✅ Create, read, update, delete tasks
-- 🕓 Each task has: `id`, `title`, `description`, `completed`, and `createdAt`
-- 📁 Organized with MVC structure
-- 🌐 RESTful API
-- 🧠 Optional: login, signup, and frontend UI
+## Scripts
 
----
-
-## 📦 Project Structure
-
-task-manager-app/
-├── src/
-│ ├── controllers/
-│ │ ├── tasksController.js
-│ │ └── usersController.js
-│ ├── routes/
-│ │ ├── tasks.js
-│ │ └── users.js (optional)
-│ ├── models/
-│ │ └── Task.js
-│ └── app.js
-├── .env
-├── package.json
-└── notes.md
-
-1.Clone the Repository 
-git clone https://github.com/your-username/task-manager-app.git
-
-2.View in postman 
-http://localhost:3000/api/tasks
-
+```bash
+npm start   # Start API server on PORT (default 3000)
+npm test    # Run unit & router integration tests via node --test
+```
