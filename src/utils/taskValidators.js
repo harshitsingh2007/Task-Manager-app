@@ -45,6 +45,34 @@ function validateTaskPayload(body = {}, { partial = false } = {}) {
     }
   }
 
+  if (body.tags !== undefined) {
+    if (!Array.isArray(body.tags)) {
+      errors.push('Tags must be an array of strings.');
+    } else {
+      const normalizedTags = [];
+      const seen = new Set();
+      let hasInvalidTag = false;
+      for (const rawTag of body.tags) {
+        if (typeof rawTag !== 'string' || rawTag.trim().length === 0) {
+          hasInvalidTag = true;
+          break;
+        }
+        const normalized = rawTag.trim().toLowerCase();
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          normalizedTags.push(normalized);
+        }
+      }
+      if (hasInvalidTag) {
+        errors.push('Each tag must be a non-empty string.');
+      } else if (normalizedTags.length > 8) {
+        errors.push('Tasks may contain at most 8 unique tags.');
+      } else {
+        data.tags = normalizedTags;
+      }
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,
@@ -52,8 +80,30 @@ function validateTaskPayload(body = {}, { partial = false } = {}) {
   };
 }
 
+function validateBulkIdsPayload(body = {}) {
+  if (!Array.isArray(body.ids) || body.ids.length === 0) {
+    return { valid: false, error: 'ids must be a non-empty array of positive integers.', ids: [] };
+  }
+
+  const parsedIds = [];
+  const seen = new Set();
+  for (const rawId of body.ids) {
+    const id = parsePositiveId(rawId);
+    if (id === null) {
+      return { valid: false, error: 'Every entry in ids must be a positive integer.', ids: [] };
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      parsedIds.push(id);
+    }
+  }
+
+  return { valid: true, error: null, ids: parsedIds };
+}
+
 module.exports = {
   VALID_PRIORITIES,
   parsePositiveId,
   validateTaskPayload,
+  validateBulkIdsPayload,
 };
