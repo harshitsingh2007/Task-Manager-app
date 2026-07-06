@@ -1,6 +1,8 @@
 const Task = require('../models/Task');
 const { paginateItems } = require('../utils/pagination');
-const { parsePositiveId, validateTaskPayload } = require('../utils/taskValidators');
+const { parsePositiveId, validateTaskPayload, validateBulkIdsPayload } = require('../utils/taskValidators');
+
+const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 
 class TasksController {
   constructor() {
@@ -14,14 +16,14 @@ class TasksController {
       return res.status(400).json({ message: validation.errors[0], errors: validation.errors });
     }
 
-    const { title, description, completed = false, priority = 'medium' } = validation.data;
-    const newTask = new Task(this.currentId++, title, description, completed, priority);
+    const { title, description, completed = false, priority = 'medium', tags = [] } = validation.data;
+    const newTask = new Task(this.currentId++, title, description, completed, priority, tags);
     this.tasks.push(newTask);
     return res.status(201).json(newTask);
   }
 
   getAllTasks(req, res) {
-    const { completed, priority, q, page, limit } = req.query || {};
+    const { completed, priority, tag, q, sortBy, order = 'asc', page, limit } = req.query || {};
     let filtered = [...this.tasks];
 
     if (completed !== undefined) {
@@ -34,6 +36,11 @@ class TasksController {
       filtered = filtered.filter((task) => task.priority === targetPriority);
     }
 
+    if (typeof tag === 'string' && tag.trim().length > 0) {
+      const targetTag = tag.trim().toLowerCase();
+      filtered = filtered.filter((task) => Array.isArray(task.tags) && task.tags.includes(targetTag));
+    }
+
     if (typeof q === 'string' && q.trim().length > 0) {
       const term = q.trim().toLowerCase();
       filtered = filtered.filter(
@@ -41,6 +48,14 @@ class TasksController {
           task.title.toLowerCase().includes(term) ||
           task.description.toLowerCase().includes(term),
       );
+    }
+
+    if (sortBy === 'priority') {
+      const dir = String(order).toLowerCase() === 'desc' ? -1 : 1;
+      filtered.sort((a, b) => (PRIORITY_WEIGHT[a.priority] - PRIORITY_WEIGHT[b.priority]) * dir);
+    } else if (sortBy === 'createdAt') {
+      const dir = String(order).toLowerCase() === 'desc' ? -1 : 1;
+      filtered.sort((a, b) => (new Date(a.createdAt) - new Date(b.createdAt)) * dir);
     }
 
     if (page !== undefined || limit !== undefined) {
@@ -115,6 +130,27 @@ class TasksController {
 
     task.update({ completed: !task.completed });
     return res.status(200).json(task);
+  }
+
+  bulkCompleteTasks(req, res) {
+    const validation = validateBulkIdsPayload(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({ message: validation.error });
+    }
+
+    const idSet = new Set(validation.ids);
+    const updatedTasks = [];
+    for (const task of this.tasks) {
+      if (idSet.has(task.id)) {
+        task.update({ completed: true });
+        updatedTasks.push(task);
+      }
+    }
+
+    return res.status(200).json({
+      updatedCount: updatedTasks.length,
+      tasks: updatedTasks,
+    });
   }
 
   deleteTask(req, res) {
