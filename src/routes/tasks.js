@@ -5,6 +5,7 @@ const router = express.Router();
 const tasksController = new TasksController();
 
 router.get('/stats', tasksController.getStats.bind(tasksController));
+router.post('/bulk-complete', tasksController.bulkCompleteTasks.bind(tasksController));
 router.post('/', tasksController.createTask.bind(tasksController));
 router.get('/', tasksController.getAllTasks.bind(tasksController));
 router.get('/:id', tasksController.getTaskById.bind(tasksController));
